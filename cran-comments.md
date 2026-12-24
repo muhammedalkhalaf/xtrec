@@ -1,14 +1,13 @@
-## xtrec 1.0.1
+## xtrec 1.0.2
 
-* Corrected the DOI of Westerlund (2015) to 10.1016/j.jeconom.2014.06.015 in DESCRIPTION, NEWS, README, R and Rd files. No changes to code.
-
-All DOIs in the package were verified against CrossRef before this submission.
+This release makes xtrec() stop on missing values, which were skipped silently, and adds checks of the panel identifiers. Results on complete panels do not change.
 
 ## Test environments
 
-* Ubuntu 24.04, R 4.3.3 (R CMD check --as-cran)
-* CRAN check results for the previous version: OK on all platforms
+* Linux, R 4.5.3, R CMD check --as-cran
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 1 note
+
+The note is about the incoming checks, which need Internet access to CRAN; it was not available on the test machine.

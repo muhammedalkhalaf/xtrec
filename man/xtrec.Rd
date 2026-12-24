@@ -11,14 +11,16 @@ xtrec(data, var, panel_id, time_id, trend = 0L,
       robust = FALSE, maxlag = -1L)
 }
 \arguments{
-  \item{data}{A data frame in long format.}
+  \item{data}{A data frame in long format containing a balanced panel without
+    missing values.}
   \item{var}{Character. Name of the variable to test.}
   \item{panel_id}{Character. Name of the panel identifier variable.}
   \item{time_id}{Character. Name of the time variable.}
   \item{trend}{Integer. Polynomial trend degree: \code{0} (constant only),
     \code{1} (linear trend), or \code{2} (quadratic trend).}
   \item{robust}{Logical. If \code{TRUE}, compute the robust t-RREC test.}
-  \item{maxlag}{Integer. Maximum lag for BIC selection (-1 for automatic).}
+  \item{maxlag}{Integer. Maximum lag for BIC selection (-1 for automatic). It is
+    used only with \code{robust = TRUE} and gives a warning otherwise.}
 }
 \value{
   An object of class \code{"xtrec"} containing the test statistic, p-value,

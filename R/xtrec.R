@@ -4,7 +4,8 @@
 #' The t-REC assumes iid errors; the robust t-RREC accounts for serial
 #' correlation, cross-sectional dependence, and heteroskedasticity.
 #'
-#' @param data A data frame in long format containing panel data.
+#' @param data A data frame in long format containing a balanced panel without
+#'   missing values.
 #' @param var Character. Name of the variable to test.
 #' @param panel_id Character. Name of the panel identifier variable.
 #' @param time_id Character. Name of the time variable.
@@ -14,7 +15,8 @@
 #' @param robust Logical. If \code{TRUE}, compute the robust t-RREC test that
 #'   removes cross-sectional dependence via cross-section averaging and
 #'   augments with BIC-selected lags. Default is \code{FALSE}.
-#' @param maxlag Integer. Maximum lag for BIC selection in the robust test.
+#' @param maxlag Integer. Maximum lag for BIC selection in the robust test;
+#'   it has no effect, and gives a warning, with \code{robust = FALSE}.
 #'   If \code{-1} (default), automatically set as
 #'   \code{floor(4 * (T/100)^(2/9))}.
 #'
@@ -71,6 +73,24 @@ xtrec <- function(data, var, panel_id, time_id,
   if (trend < 0L) stop("'trend' must be >= 0.")
   maxlag <- as.integer(maxlag)
 
+  if (is.na(maxlag) || maxlag < -1L) stop("'maxlag' must be -1 (automatic) or a non-negative integer.")
+  if (!robust && maxlag != -1L) {
+    warning("'maxlag' is only used with robust = TRUE.", call. = FALSE)
+  }
+
+  # --- Missing values, repeated periods ---
+  if (anyNA(data[[panel_id]]) || anyNA(data[[time_id]])) {
+    stop("'panel_id' and 'time_id' must not contain missing values.")
+  }
+  bad <- which(!is.finite(data[[var]]))
+  if (length(bad)) {
+    stop(sprintf("'%s' has %d missing or infinite value(s) (row(s) %s). The test needs a complete balanced panel.",
+                 var, length(bad), paste(utils::head(bad, 10L), collapse = ", ")))
+  }
+  if (anyDuplicated(data[c(panel_id, time_id)]) > 0L) {
+    stop("Some pairs of panel and time occur more than once.")
+  }
+
   # --- Sort and check balanced panel ---
   data <- data[order(data[[panel_id]], data[[time_id]]), ]
   panels <- sort(unique(data[[panel_id]]))
@@ -88,6 +108,11 @@ xtrec <- function(data, var, panel_id, time_id,
   obs_per_panel <- tapply(data[[time_id]], data[[panel_id]], length)
   if (any(obs_per_panel != TT)) stop("Panel must be strongly balanced (no gaps).")
   if (nrow(data) != N * TT) stop("Panel must be strongly balanced.")
+
+  if (.time_has_gap(times)) {
+    warning("The time variable skips one or more periods in every panel; ",
+            "the observed periods are treated as consecutive.", call. = FALSE)
+  }
 
   # --- Extract Y matrix (T x N) ---
   Y <- matrix(data[[var]], nrow = TT, ncol = N)
@@ -145,6 +170,20 @@ xtrec <- function(data, var, panel_id, time_id,
 # ============================================================
 # Internal helpers
 # ============================================================
+
+#' Tell whether a time variable skips periods
+#'
+#' TRUE when the steps between the sorted distinct values are multiples of
+#' the smallest step and at least one is larger than it.
+#' @keywords internal
+#' @noRd
+.time_has_gap <- function(time) {
+  u <- sort(unique(time))
+  if (length(u) < 3L || !(is.numeric(u) || inherits(u, "Date"))) return(FALSE)
+  k <- diff(as.numeric(u))
+  k <- k / min(k)
+  all(abs(k - round(k)) < 1e-6) && any(round(k) > 1)
+}
 
 #' @keywords internal
 .xtrec_get_coefficients <- function(p) {
